@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./scripts/sb.sh *)",
+      "Bash(git init*)",
+      "Bash(git remote *)",
+      "Bash(git branch *)",
+      "Bash(git checkout *)",
+      "Bash(git rev-parse *)",
+      "Bash(gh repo create boojoe *)",
+      "Bash(gh repo view *)",
+      "Bash(gh api repos/Owlareyou/boojoe*)",
+      "Bash(curl -s https://owlareyou.github.io/boojoe*)",
+      "Bash(curl -sI https://owlareyou.github.io/boojoe*)",
+      "Bash(lsof -i *)",
+      "Bash(kill *)",
+      "Bash(mkdir *)",
+      "Bash(sleep *)",
+      "Bash(git grep *)",
+      "Bash(git ls-files*)",
+      "Bash(git check-ignore *)",
+      "Bash(gh repo edit Owlareyou/boojoe *)",
+      "Bash(curl -s http://localhost:*)",
+      "Bash(./scripts/sb.sh db push --remote --yes)",
+      "Bash(./scripts/sb.sh functions deploy upload-receipt --use-api --no-verify-jwt --remote=xbjffmsynrfpuaiqluzw --yes)"
+    ]
+  }
+}

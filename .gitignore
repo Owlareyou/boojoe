@@ -1,0 +1,9 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store
+supabase/.temp/
+.claude/settings.local.json
+MASTER-LINK.txt
