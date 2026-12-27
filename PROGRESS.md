@@ -21,6 +21,7 @@ Full brief: https://claude.ai/artifact/BDw8jjRUVE6W4hqLeJbWs6
 4. **The host who created an event is an attendee** ("New event" asks their name and signs them up, so they're in the split and absorb the rounding leftover). Jing acting through the master link on someone else's event is **not** added as an attendee.
 
 ## Decisions
+- **Who can add participants** (Jing, 2026-12-28): a setting on create/edit; default "anyone with the link", or "only the host". Anyone allowed can add a name (any status) at any time, also after the deadline and the end. Added names aren't tied to a phone; the friend claims theirs with "Is this you?". Guests' own answers still lock at the deadline (design answer 3).
 From the brief (2026-12-27):
 - **RSVP:** I'm in / Maybe / Can't make it. Names are unique per event. Typing a taken name asks "Is this you?": Yes claims it on this phone, No asks for another name (e.g. Amy L).
 - **Headcount:** soft limit, default 20, host can change it; never blocks sign-ups.
@@ -75,8 +76,10 @@ All done 2026-12-27.
   - MASTER-LINK.txt written (git-ignored) for Jing.
 - Rule from Jing: never `rm`; move old files to `archive/` (git-ignored). `tests/look.mjs` moved there.
 
+- 2026-12-28: Jing (voice call, via another session): creating an event gets a "who can add participants" setting, default anyone with the link; host can change it. Adding works after the deadline and after the end, so late or forgotten friends can join the split. Built locally only (migration `20261228090000_who_adds.sql`, page changes, tests); NOT applied to the live DB and NOT pushed.
+
 ## Blocked
-(none)
+- who-can-add change: waiting for Jing's OK to apply the migration to the live database, run the tests, and push to the live site.
 
 ## For Jing
 - Move the link in `MASTER-LINK.txt` into your password manager, then move the file to `archive/` (or delete it yourself).

@@ -258,6 +258,19 @@ try {
   assert.ok(after.some(s => /Amy L .*NT\$250/.test(s)), after.join(' | '));
   ok('unticking a no-show takes them out of the split');
 
+  // a guest adds a forgotten friend after the event ended (default: anyone can)
+  await bob.reload();
+  await bob.waitForSelector('[data-t=split]');
+  await bob.click('[data-t=add-person-split]');
+  await bob.fill('[data-t=ap-name-split]', 'Forgotten Fay');
+  await bob.click('[data-t=ap-add-split]');
+  await bob.waitForFunction(() => /Forgotten Fay/.test(document.querySelector('[data-t=split]')?.innerText || ''));
+  ok('after the end, a guest adds a forgotten friend and they join the split');
+  await host.reload();
+  await host.waitForSelector('[data-t=split]');
+  await host.locator('[data-t=share-row]', { hasText: 'Forgotten Fay' }).locator('[data-t=in-split]').uncheck();
+  await host.waitForFunction(() => document.querySelectorAll('[data-t=share-row].off').length === 2);
+
   // guest settles up
   await amy.reload();
   await amy.waitForSelector('[data-t=settle]');
@@ -288,7 +301,7 @@ try {
   await amy.click('[data-t=past] > summary');
   const card = amy.locator(`[data-t=event-card][href="?e=${id}"]`);
   assert.match(await card.innerText(), /筆未付/);
-  assert.match(await card.innerText(), /5 人參加/);
+  assert.match(await card.innerText(), /6 人參加/);
   await shot(amy, '12-hub-past');
   ok('home hub lists the past event with "N unpaid" and the count');
 
@@ -314,9 +327,14 @@ try {
 
   // ---------------------------------------------------------------- cancel
   const { data: cx } = await sb.rpc('create_event', {
-    p: { title: 'TEST cancel me', starts_at: day(5).toISOString(), ends_at: day(5.1).toISOString() },
+    p: { title: 'TEST cancel me', starts_at: day(5).toISOString(), ends_at: day(5.1).toISOString(), who_adds: 'host' },
     p_host_name: 'H', p_device: crypto.randomUUID() + crypto.randomUUID() });
   made.add(cx.id);
+  const guestC = await phone();
+  await guestC.goto(`${BASE}?e=${cx.id}`);
+  await guestC.waitForSelector('[data-t=who]');
+  assert.equal(await guestC.locator('[data-t=add-person-who]').count(), 0, 'host-only: guests get no add button');
+  ok('when the host picks "only the host", guests cannot add people');
   const hc = await phone();
   await hc.goto(`${BASE}?e=${cx.id}#host=${cx.host_code}`);
   await hc.waitForSelector('[data-t=host-tools]');

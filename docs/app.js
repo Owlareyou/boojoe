@@ -286,6 +286,9 @@ function eventForm(vals, { isNew, onSubmit, submitLabel }) {
       h('textarea', { maxlength: 2000, placeholder: t('notesPh'), oninput: bind('notes'), value: v.notes || '', 'data-t': 'f-notes' })),
     h('label', { class: 'f' }, h('span', {}, t('cap')),
       h('input', { type: 'number', min: 1, max: 1000, inputmode: 'numeric', value: v.cap ?? 20, oninput: bind('cap'), 'data-t': 'f-cap' })),
+    h('label', { class: 'f' }, h('span', {}, t('whoAdds')),
+      h('select', { value: v.who_adds || 'anyone', onchange: bind('who_adds'), 'data-t': 'f-who-adds' },
+        h('option', { value: 'anyone' }, t('whoAnyone')), h('option', { value: 'host' }, t('whoHost')))),
     h('label', { class: 'check' },
       h('input', { type: 'checkbox', checked: !!v.useDeadline, onchange: bind('useDeadline'), 'data-t': 'f-use-deadline' }),
       h('span', {}, t('deadlineToggle'))),
@@ -309,6 +312,7 @@ function eventForm(vals, { isNew, onSubmit, submitLabel }) {
       place: v.place || '', cost_note: v.cost_note || '', notes: v.notes || '',
       cap: Math.max(1, Math.min(1000, parseInt(v.cap, 10) || 20)),
       deadline: v.useDeadline && v.deadline ? new Date(v.deadline).toISOString() : null,
+      who_adds: v.who_adds === 'host' ? 'host' : 'anyone',
     };
     err.hidden = true;
     const btn = form.querySelector('[type=submit]');
@@ -320,7 +324,7 @@ function eventForm(vals, { isNew, onSubmit, submitLabel }) {
 
 function renderNew() {
   document.title = `${t('newEvent')} · BooJoe`;
-  const vals = (renderNew.vals ||= { start: '18:00', end: '21:00', cap: 20, hostName: store.get('bj.name') || '' });
+  const vals = (renderNew.vals ||= { start: '18:00', end: '21:00', cap: 20, who_adds: 'anyone', hostName: store.get('bj.name') || '' });
   mount(masterBar(),
     h('a', { class: 'back', href: './' }, '← ' + t('back')),
     h('h1', { style: 'margin:4px 0 16px' }, t('newEvent')),
@@ -521,7 +525,42 @@ function whoCard() {
       return h('div', { class: `status-${s}`, 'data-t': `list-${s}` },
         h('h3', {}, `${t(label)} · ${list.length}`), h('div', { class: 'names' }, list.map(chip)));
     }),
-    onlyHost && empty(t('onlyHost')));
+    onlyHost && empty(t('onlyHost')),
+    addPersonForm('who'));
+}
+
+// Add a late or forgotten friend. Anyone may, unless the host chose "only the host".
+// Works after the deadline and after the event ended, so the split can be fixed.
+function addPersonForm(where) {
+  if (!S.ev || S.ev.cancelled) return null;
+  if (S.ev.who_adds === 'host' && !S.role) return null;
+  const v = (S.ui.add ||= {}), st = (v[where] ||= { name: '', status: 'in', open: false });
+  if (!st.open) {
+    return h('div', { class: 'form-actions', style: 'margin-top:12px' },
+      h('button', { class: 'linkish', type: 'button', 'data-t': `add-person-${where}`,
+        onclick: () => { st.open = true; paintEvent(); document.querySelector(`[data-t=ap-name-${where}]`)?.focus(); } },
+      '+ ' + t('addPerson')));
+  }
+  const err = h('p', { class: 'err', hidden: true });
+  return h('form', { class: 'add-person', 'data-t': `add-person-form-${where}`, onsubmit: async e => {
+    e.preventDefault();
+    const name = st.name.trim();
+    if (!name) return;
+    try {
+      const r = await rpc('add_participant', { p_event: S.id, p_name: name, p_status: st.status, p_code: S.code });
+      if (r.result === 'taken') { err.textContent = t('nameTaken'); err.hidden = false; return; }
+      if (r.result === 'not_allowed') { err.textContent = t('notAllowed'); err.hidden = false; return; }
+      v[where] = null; toast(t('added', name)); await reload();
+    } catch (x) { fail(x); }
+  } },
+    h('p', { class: 'small-note', style: 'margin:12px 0 6px' }, t('addPersonHelp')),
+    h('div', { class: 'guest-row' },
+      h('input', { type: 'text', maxlength: 40, value: st.name, placeholder: t('namePh'), 'data-t': `ap-name-${where}`,
+        oninput: e => (st.name = e.target.value) }),
+      h('select', { value: st.status, 'data-t': `ap-status-${where}`, onchange: e => (st.status = e.target.value) },
+        ['in', 'maybe', 'out'].map(s => h('option', { value: s }, t(s)))),
+      h('button', { class: 'btn small', type: 'submit', 'data-t': `ap-add-${where}` }, t('addGuest'))),
+    err);
 }
 
 // ------------------------------------------------------------ host tools
@@ -554,6 +593,7 @@ function hostTools(ev) {
     title: ev.title, date: localDate(ev.starts_at), start: localTime(ev.starts_at), end: localTime(ev.ends_at),
     place: ev.place, cost_note: ev.cost_note, notes: ev.notes, cap: ev.cap,
     useDeadline: !!ev.deadline, deadline: ev.deadline ? localDT(ev.deadline) : '',
+    who_adds: ev.who_adds || 'anyone',
   };
   ui.open ||= {};
   const sub = (key, ...content) => h('details', { class: 'sub', open: !!ui.open[key], 'data-t': `sub-${key}`,
@@ -666,7 +706,8 @@ function moneyView(ev) {
           h('span', {}, a.name))
         : h('span', {}, a.name),
       h('span', {}, m.absorber === a.id && h('span', { class: 'small-note' }, `${t('absorbs')} · `),
-        h('span', { class: 'n', 'data-t': 'share' }, money(m.owed[a.id] || 0)))))) : null;
+        h('span', { class: 'n', 'data-t': 'share' }, money(m.owed[a.id] || 0))))),
+    addPersonForm('split')) : null;
 
   // settle-up
   const settle = S.exps.length ? h('section', { class: 'card', 'data-t': 'settle' },

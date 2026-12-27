@@ -192,3 +192,35 @@ test('receipt photos: host uploads, wrong code refused, delete + sweep', async (
   const gone = await fetch(`${SUPABASE_URL}/storage/v1/object/public/receipts/${path2}`);
   assert.notEqual(gone.status, 200);
 });
+
+test('who can add participants: anyone by default, also after the end; host-only when set', async () => {
+  const e = await newEvent({ starts_at: new Date(Date.now() - 5 * hour).toISOString(),
+                             ends_at: new Date(Date.now() - 2 * hour).toISOString(),
+                             deadline: new Date(Date.now() - 6 * hour).toISOString() });
+  const { data: ev } = await sb.from('events').select('who_adds').eq('id', e.id).single();
+  assert.equal(ev.who_adds, 'anyone', 'default');
+  let r = await rpc('add_participant', { p_event: e.id, p_name: 'Late Larry', p_status: 'in' });
+  assert.equal(r.result, 'ok', 'a guest can add someone after the deadline and the end');
+  r = await rpc('add_participant', { p_event: e.id, p_name: 'late larry', p_status: 'in' });
+  assert.equal(r.result, 'taken');
+  // the added name isn't tied to a phone: the friend claims it with "Is this you?"
+  r = await rpc('rsvp', { p_event: e.id, p_name: 'Late Larry', p_status: 'in', p_device: dev() });
+  assert.notEqual(r.result, 'ok');
+
+  await assert.rejects(rpc('update_event', { p_event: e.id, p_code: 'nope', p: { who_adds: 'host' } }));
+  await rpc('update_event', { p_event: e.id, p_code: e.host_code, p: { who_adds: 'host' } });
+  r = await rpc('add_participant', { p_event: e.id, p_name: 'Sneaky', p_status: 'in' });
+  assert.equal(r.result, 'not_allowed');
+  r = await rpc('add_participant', { p_event: e.id, p_name: 'Sneaky', p_status: 'in', p_code: 'wrong' });
+  assert.equal(r.result, 'not_allowed');
+  r = await rpc('add_participant', { p_event: e.id, p_name: 'Host Friend', p_status: 'in', p_code: e.host_code });
+  assert.equal(r.result, 'ok', 'host still can');
+  const { data: names } = await sb.from('attendees').select('name').eq('event_id', e.id);
+  assert.deepEqual(names.map(n => n.name).sort(), ['Host', 'Host Friend', 'Late Larry']);
+});
+
+test('create_event can start host-only', async () => {
+  const e = await newEvent({ who_adds: 'host' });
+  const { data: ev } = await sb.from('events').select('who_adds').eq('id', e.id).single();
+  assert.equal(ev.who_adds, 'host');
+});
