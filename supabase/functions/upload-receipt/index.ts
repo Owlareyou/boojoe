@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     if (!exp) return json({ error: "no_expense" }, 404);
 
     const path = `${event}/${expense}/${crypto.randomUUID()}.jpg`;
-    const up = await admin.storage.from(BUCKET).upload(path, file, { contentType: "image/jpeg", upsert: false });
+    const up = await admin.storage.from(BUCKET).upload(path, file, { contentType: "image/jpeg", upsert: false, cacheControl: "300" });
     if (up.error) return json({ error: "upload_failed" }, 500);
     const { data: row, error } = await admin.from("receipts")
       .insert({ expense_id: expense, event_id: event, path }).select("id, path").single();
