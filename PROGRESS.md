@@ -60,10 +60,24 @@ All already installed and tested on 2026-12-27; nothing new is needed:
 8. Repo, privacy scan, GitHub Pages deploy, live check
 9. README with the project story; MASTER-LINK.txt handed to Jing
 
+All done 2026-12-27.
+
 ## Done
 - 2026-12-27: Checked the Mac. Node, git and gh are present, and gh is signed in. Supabase CLI installed in this folder (brew failed: old Xcode CLT). Wrote SETUP.md, .gitignore, .env.example and scripts/sb.sh.
 - 2026-12-27: Rehearsal: Supabase linked, git on `main`, folders made, Playwright + Chromium launched at 390px, supabase-js installed, gh/curl/sleep/git checks ran without prompts. `db push --remote --dry-run` works. sb.sh refuses `api-keys` and has a safe `publishable-key` command.
 - 2026-12-27: Found that Supabase CLI 3 needs `--remote` (it defaults to local) and `--yes` for any live change in agent runs; auto mode blocks `--yes` without an allow rule.
 
+- 2026-12-27 (run): All 9 plan steps done. Live at https://owlareyou.github.io/boojoe/ (repo Owlareyou/boojoe, Pages from `main` /docs).
+  - DB: 3 migrations (schema + rules + functions; table read grants for the API roles; service_role grants for the function). New Supabase projects grant nothing to API roles by default, hence the two grant migrations.
+  - `upload-receipt` handles upload / delete / sweep (removes photos of deleted expenses and events); photos cached 5 min.
+  - Tests: 12 math unit tests, 9 live DB-rule tests, 22-step Playwright e2e at 390px: all pass locally and against the live site.
+  - Taiwan-wording check: every zh string read, plus a search for ~40 mainland-only terms: none.
+  - MASTER-LINK.txt written (git-ignored) for Jing.
+- Rule from Jing: never `rm`; move old files to `archive/` (git-ignored). `tests/look.mjs` moved there.
+
 ## Blocked
 (none)
+
+## For Jing
+- Move the link in `MASTER-LINK.txt` into your password manager, then move the file to `archive/` (or delete it yourself).
+- Try it on your phone: make a real event and send yourself the share link.
