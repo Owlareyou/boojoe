@@ -76,10 +76,10 @@ All done 2026-12-27.
   - MASTER-LINK.txt written (git-ignored) for Jing.
 - Rule from Jing: never `rm`; move old files to `archive/` (git-ignored). `tests/look.mjs` moved there.
 
-- 2026-12-28: Jing (voice call, via another session): creating an event gets a "who can add participants" setting, default anyone with the link; host can change it. Adding works after the deadline and after the end, so late or forgotten friends can join the split. Built locally only (migration `20261228090000_who_adds.sql`, page changes, tests); NOT applied to the live DB and NOT pushed.
+- 2026-12-28: Jing (voice call, via another session): creating an event gets a "who can add participants" setting, default anyone with the link; host can change it. Adding works after the deadline and after the end, so late or forgotten friends can join the split. Migration `20261228090000_who_adds.sql` applied to the live DB and the site pushed after Jing's OK; 23 math/DB tests and 24 live e2e checks pass.
 
 ## Blocked
-- who-can-add change: waiting for Jing's OK to apply the migration to the live database, run the tests, and push to the live site.
+(none)
 
 ## For Jing
 - Move the link in `MASTER-LINK.txt` into your password manager, then move the file to `archive/` (or delete it yourself).
